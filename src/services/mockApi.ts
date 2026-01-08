@@ -1,13 +1,36 @@
 import type { User, Job, Application, ApplicationStatus } from '../types';
 import { getStorageData, setStorageData, STORAGE_KEYS } from '../utils/storage';
 
+const generateId = () => {
+    if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+        return crypto.randomUUID();
+    }
+    return Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+};
+
 // Seed Admin User
 const SEED_ADMIN: User = {
     id: 'admin-1',
     name: 'Admin User',
     email: 'admin@jobportal.com',
-    password: 'admin123', // In a real app, this would be hashed
+    password: 'admin123',
     role: 'admin',
+    onboardingCompleted: true,
+    companyDetails: {
+        name: 'TechCorp Inc.',
+        description: 'Leading tech company',
+        verifyEmail: 'admin@jobportal.com',
+        isVerified: true
+    }
+};
+
+const SEED_SUPER_ADMIN: User = {
+    id: 'super-1',
+    name: 'Super Admin',
+    email: 'super@jobportal.com',
+    password: 'super123',
+    role: 'super_admin',
+    onboardingCompleted: true
 };
 
 // Seed Initial Jobs
@@ -40,13 +63,25 @@ const SEED_JOBS: Job[] = [
 
 export const MockApi = {
     initialize: () => {
-        const users = getStorageData<User[]>(STORAGE_KEYS.USERS);
-        if (!users) {
-            setStorageData(STORAGE_KEYS.USERS, [SEED_ADMIN]);
+        console.log('Initializing MockApi');
+        let users = getStorageData<User[]>(STORAGE_KEYS.USERS) || [];
+
+        // Ensure SEED_ADMIN exists
+        if (!users.find(u => u.email === SEED_ADMIN.email)) {
+            users.push(SEED_ADMIN);
         }
 
+        // Ensure SEED_SUPER_ADMIN exists
+        if (!users.find(u => u.email === SEED_SUPER_ADMIN.email)) {
+            users.push(SEED_SUPER_ADMIN);
+        }
+
+        setStorageData(STORAGE_KEYS.USERS, users);
+
         const jobs = getStorageData<Job[]>(STORAGE_KEYS.JOBS);
-        if (!jobs) {
+        console.log('Existing jobs', jobs);
+        if (!jobs || jobs.length === 0) {
+            console.log('Setting seed jobs');
             setStorageData(STORAGE_KEYS.JOBS, SEED_JOBS);
         }
 
@@ -69,8 +104,9 @@ export const MockApi = {
             }
             const newUser: User = {
                 ...userData,
-                id: crypto.randomUUID(),
+                id: generateId(),
                 role: 'user', // Default role
+                onboardingCompleted: false,
             };
             users.push(newUser);
             setStorageData(STORAGE_KEYS.USERS, users);
@@ -85,6 +121,29 @@ export const MockApi = {
                 return updatedUser;
             }
             throw new Error('User not found');
+        },
+        getAllUsers: () => {
+            return getStorageData<User[]>(STORAGE_KEYS.USERS) || [];
+        },
+        blockUser: (userId: string) => {
+            const users = getStorageData<User[]>(STORAGE_KEYS.USERS) || [];
+            const index = users.findIndex(u => u.id === userId);
+            if (index !== -1) {
+                users[index].isBlocked = true;
+                setStorageData(STORAGE_KEYS.USERS, users);
+                return users[index];
+            }
+            throw new Error('User not found');
+        },
+        unblockUser: (userId: string) => {
+            const users = getStorageData<User[]>(STORAGE_KEYS.USERS) || [];
+            const index = users.findIndex(u => u.id === userId);
+            if (index !== -1) {
+                users[index].isBlocked = false;
+                setStorageData(STORAGE_KEYS.USERS, users);
+                return users[index];
+            }
+            throw new Error('User not found');
         }
     },
 
@@ -92,13 +151,13 @@ export const MockApi = {
         getAll: (): Job[] => {
             return getStorageData<Job[]>(STORAGE_KEYS.JOBS) || [];
         },
-        create: (jobData: Omit<Job, 'id' | 'postedDate' | 'status'>) => {
+        create: (jobData: Omit<Job, 'id' | 'postedDate'>) => {
             const jobs = getStorageData<Job[]>(STORAGE_KEYS.JOBS) || [];
             const newJob: Job = {
                 ...jobData,
-                id: crypto.randomUUID(),
+                id: generateId(),
                 postedDate: new Date().toISOString(),
-                status: 'Open',
+                status: jobData.status || 'Open',
             };
             jobs.push(newJob);
             setStorageData(STORAGE_KEYS.JOBS, jobs);
@@ -128,7 +187,7 @@ export const MockApi = {
                 throw new Error('Already applied to this job');
             }
             const newApp: Application = {
-                id: crypto.randomUUID(),
+                id: generateId(),
                 jobId,
                 userId,
                 status: 'Pending',

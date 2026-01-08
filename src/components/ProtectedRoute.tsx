@@ -24,9 +24,14 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowe
         return <Navigate to="/login" state={{ from: location }} replace />;
     }
 
+    if (user && !user.onboardingCompleted && !location.pathname.startsWith('/onboarding') && !location.pathname.startsWith('/admin') && !location.pathname.startsWith('/super-admin')) {
+        return <Navigate to="/onboarding/role-selection" replace />;
+    }
+
     if (allowedRoles && !allowedRoles.includes(user.role)) {
         // Redirect to appropriate dashboard if unauthorized
-        return <Navigate to={user.role === 'admin' ? '/admin' : '/dashboard'} replace />;
+        const target = user.role === 'super_admin' ? '/super-admin' : (user.role === 'admin' ? '/admin' : '/dashboard');
+        return <Navigate to={target} replace />;
     }
 
     return <>{children}</>;

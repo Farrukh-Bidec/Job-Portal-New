@@ -100,10 +100,48 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         </div>
     );
 
+    const SuperAdminSidebar = () => (
+        <div className="w-64 bg-white shadow-lg min-h-[calc(100vh-4rem)] p-4 hidden md:block">
+            <div className="space-y-2">
+                <Link
+                    to="/super-admin"
+                    className={clsx(
+                        "flex items-center p-3 rounded-lg transition-colors",
+                        isActive('/super-admin') ? "bg-indigo-50 text-indigo-700 font-bold" : "text-gray-600 hover:bg-gray-50"
+                    )}
+                >
+                    <LayoutDashboard className="h-5 w-5 mr-3" />
+                    Platform Overview
+                </Link>
+                <Link
+                    to="/super-admin/users"
+                    className={clsx(
+                        "flex items-center p-3 rounded-lg transition-colors",
+                        isActive('/super-admin/users') ? "bg-indigo-50 text-indigo-700 font-bold" : "text-gray-600 hover:bg-gray-50"
+                    )}
+                >
+                    <Users className="h-5 w-5 mr-3" />
+                    Users & Companies
+                </Link>
+                <Link
+                    to="/super-admin/applications"
+                    className={clsx(
+                        "flex items-center p-3 rounded-lg transition-colors",
+                        isActive('/super-admin/applications') ? "bg-indigo-50 text-indigo-700 font-bold" : "text-gray-600 hover:bg-gray-50"
+                    )}
+                >
+                    <FileText className="h-5 w-5 mr-3" />
+                    Global Applications
+                </Link>
+            </div>
+        </div>
+    );
+
     return (
         <div className="min-h-screen bg-gray-50">
             <Navbar />
             <div className="flex max-w-7xl mx-auto">
+                {user?.role === 'super_admin' && <SuperAdminSidebar />}
                 {user?.role === 'admin' && <AdminSidebar />}
                 {user?.role === 'user' && <UserSidebar />}
                 <main className="flex-1 p-6">

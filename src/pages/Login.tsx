@@ -2,25 +2,36 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { MockApi } from '../services/mockApi';
-import { Lock, Mail, AlertCircle } from 'lucide-react';
+import { Lock, Mail } from 'lucide-react';
+import { useToast } from '../context/ToastContext';
 
 export const Login: React.FC = () => {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
-    const [error, setError] = useState('');
     const { login } = useAuth();
+    const { showToast } = useToast();
     const navigate = useNavigate();
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        setError('');
 
         const user = MockApi.auth.login(email, password);
         if (user) {
-            login(user);
-            navigate(user.role === 'admin' ? '/admin' : '/dashboard', { replace: true });
+            try {
+                login(user);
+                showToast('Logged in successfully!', 'success');
+                if (user.role === 'super_admin') {
+                    navigate('/super-admin', { replace: true });
+                } else if (!user.onboardingCompleted) {
+                    navigate('/onboarding/role-selection', { replace: true });
+                } else {
+                    navigate(user.role === 'admin' ? '/admin' : '/dashboard', { replace: true });
+                }
+            } catch (err: any) {
+                showToast(err.message || 'Login failed', 'error');
+            }
         } else {
-            setError('Invalid email or password');
+            showToast('Invalid email or password', 'error');
         }
     };
 
@@ -41,18 +52,7 @@ export const Login: React.FC = () => {
             <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
                 <div className="bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10">
                     <form className="space-y-6" onSubmit={handleSubmit}>
-                        {error && (
-                            <div className="bg-red-50 border-l-4 border-red-400 p-4">
-                                <div className="flex">
-                                    <div className="flex-shrink-0">
-                                        <AlertCircle className="h-5 w-5 text-red-400" />
-                                    </div>
-                                    <div className="ml-3">
-                                        <p className="text-sm text-red-700">{error}</p>
-                                    </div>
-                                </div>
-                            </div>
-                        )}
+
 
                         <div>
                             <label htmlFor="email" className="block text-sm font-medium text-gray-700">
@@ -121,8 +121,9 @@ export const Login: React.FC = () => {
                         </div>
 
                         <div className="mt-6 grid grid-cols-1 gap-3">
-                            <div className="text-xs text-center text-gray-500">
+                            <div className="text-xs text-center text-gray-500 space-y-1">
                                 <p>Admin: admin@jobportal.com / admin123</p>
+                                <p>Super Admin: super@jobportal.com / super123</p>
                             </div>
                         </div>
                     </div>

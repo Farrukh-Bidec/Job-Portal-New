@@ -2,9 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { MockApi } from '../../services/mockApi';
 import type { Job, JobType, JobStatus } from '../../types';
 import { Plus, Edit2, Trash2, X } from 'lucide-react';
+import { useToast } from '../../context/ToastContext';
+import { useAuth } from '../../context/AuthContext';
 
 // export const JobManager: React.FC = () => {
 const JobManager: React.FC = () => {
+    const { showToast } = useToast();
+    const { user } = useAuth();
     const [jobs, setJobs] = useState<Job[]>([]);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingJob, setEditingJob] = useState<Job | null>(null);
@@ -28,7 +32,9 @@ const JobManager: React.FC = () => {
     }, []);
 
     const loadJobs = () => {
-        setJobs(MockApi.jobs.getAll());
+        const j = MockApi.jobs.getAll();
+        console.log('Loaded jobs', j);
+        setJobs(j);
     };
 
     const handleOpenModal = (job?: Job) => {
@@ -39,8 +45,8 @@ const JobManager: React.FC = () => {
             setEditingJob(null);
             setFormData({
                 title: '',
-                company: '',
-                location: '',
+                company: user?.companyDetails?.name || '',
+                location: user?.location || '',
                 type: 'Full-time',
                 salaryRange: '',
                 description: '',
@@ -52,21 +58,37 @@ const JobManager: React.FC = () => {
     };
 
     const handleDelete = (id: string) => {
-        if (window.confirm('Are you sure you want to delete this job?')) {
+        try {
             MockApi.jobs.delete(id);
+            showToast('Job deleted successfully', 'success');
             loadJobs();
+        } catch (error) {
+            showToast('Failed to delete job', 'error');
         }
     };
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        if (editingJob) {
-            MockApi.jobs.update({ ...formData, id: editingJob.id } as Job);
-        } else {
-            MockApi.jobs.create(formData as any);
+        try {
+            if (editingJob) {
+                // Ensure ID and postedDate are preserved
+                const updatedJob = {
+                    ...editingJob,
+                    ...formData,
+                    id: editingJob.id,
+                    postedDate: editingJob.postedDate
+                } as Job;
+                MockApi.jobs.update(updatedJob);
+                showToast('Job updated successfully', 'success');
+            } else {
+                MockApi.jobs.create(formData as any);
+                showToast('Job posted successfully', 'success');
+            }
+            setIsModalOpen(false);
+            loadJobs();
+        } catch (error: any) {
+            showToast(error.message || 'Failed to save job', 'error');
         }
-        setIsModalOpen(false);
-        loadJobs();
     };
 
     const handleAddRequirement = () => {
@@ -162,13 +184,13 @@ const JobManager: React.FC = () => {
                                             value={formData.title} onChange={e => setFormData({ ...formData, title: e.target.value })}
                                         />
                                         <input
-                                            type="text" placeholder="Company" required
+                                            type="text" placeholder="Company" 
                                             className="w-full border-gray-300 rounded-md shadow-sm border p-2"
                                             value={formData.company} onChange={e => setFormData({ ...formData, company: e.target.value })}
                                         />
                                         <div className="grid grid-cols-2 gap-4">
                                             <input
-                                                type="text" placeholder="Location" required
+                                                type="text" placeholder="Location" 
                                                 className="w-full border-gray-300 rounded-md shadow-sm border p-2"
                                                 value={formData.location} onChange={e => setFormData({ ...formData, location: e.target.value })}
                                             />

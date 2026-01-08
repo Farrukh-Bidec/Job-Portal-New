@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
+import { useAuth } from '../../context/AuthContext';
 import { MockApi } from '../../services/mockApi';
 import type { Application, User } from '../../types';
 import { Check, X } from 'lucide-react';
 import { getStorageData, STORAGE_KEYS } from '../../utils/storage';
+import { useToast } from '../../context/ToastContext';
 
 interface EnrichedApplication extends Application {
     jobTitle: string;
@@ -11,34 +13,49 @@ interface EnrichedApplication extends Application {
 }
 
 const ApplicationsManager: React.FC = () => {
+    const { user } = useAuth();
+    const { showToast } = useToast();
     const [applications, setApplications] = useState<EnrichedApplication[]>([]);
 
     useEffect(() => {
         loadApplications();
-    }, []);
+    }, [user]);
 
     const loadApplications = () => {
-        // We need to join data manually since it's a mock DB
         const allApps = MockApi.applications.getAll();
         const allJobs = MockApi.jobs.getAll();
         const allUsers = getStorageData<User[]>(STORAGE_KEYS.USERS) || [];
 
-        const enriched = allApps.map(app => {
+        let filteredApps = allApps;
+
+        // If Employer, only show apps for their company
+        if (user?.role === 'admin' && user.companyDetails?.name) {
+            const companyJobs = allJobs.filter(j => j.company === user.companyDetails?.name);
+            const companyJobIds = companyJobs.map(j => j.id);
+            filteredApps = allApps.filter(app => companyJobIds.includes(app.jobId));
+        }
+
+        const enriched = filteredApps.map(app => {
             const job = allJobs.find(j => j.id === app.jobId);
-            const user = allUsers.find(u => u.id === app.userId);
+            const applicant = allUsers.find(u => u.id === app.userId);
             return {
                 ...app,
                 jobTitle: job?.title || 'Unknown Job',
-                userName: user?.name || 'Unknown User',
-                userEmail: user?.email || 'No Email'
+                userName: applicant?.name || 'Unknown User',
+                userEmail: applicant?.email || 'No Email'
             };
         });
         setApplications(enriched);
     };
 
     const handleStatusUpdate = (appId: string, status: 'Accepted' | 'Rejected') => {
-        MockApi.applications.updateStatus(appId, status);
-        loadApplications();
+        try {
+            MockApi.applications.updateStatus(appId, status);
+            showToast(`Application ${status.toLowerCase()} successfully`, 'success');
+            loadApplications();
+        } catch (error: any) {
+            showToast(error.message || 'Failed to update application status', 'error');
+        }
     };
 
     const StatusBadge = ({ status }: { status: string }) => {

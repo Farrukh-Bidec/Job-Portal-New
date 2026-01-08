@@ -1,4 +1,12 @@
-export type Role = 'admin' | 'user';
+export type Role = 'admin' | 'user' | 'super_admin';
+
+export interface CompanyDetails {
+    name: string;
+    description: string;
+    website?: string;
+    verifyEmail: string;
+    isVerified: boolean;
+}
 
 export interface User {
     id: string;
@@ -11,6 +19,9 @@ export interface User {
     education?: string;
     phone?: string;
     location?: string;
+    isBlocked?: boolean;
+    onboardingCompleted?: boolean;
+    companyDetails?: CompanyDetails;
 }
 
 export type JobType = 'Full-time' | 'Part-time' | 'Contract' | 'Freelance' | 'Internship';

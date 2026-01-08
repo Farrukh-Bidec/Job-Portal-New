@@ -4,15 +4,15 @@ import { MockApi } from '../../services/mockApi';
 import { useAuth } from '../../context/AuthContext';
 import type { Job } from '../../types';
 import { MapPin, DollarSign, Briefcase, Calendar, CheckCircle } from 'lucide-react';
+import { useToast } from '../../context/ToastContext';
 
 const JobDetail: React.FC = () => {
     const { id } = useParams<{ id: string }>();
     // const navigate = useNavigate();
     const { user } = useAuth();
+    const { showToast } = useToast();
     const [job, setJob] = useState<Job | null>(null);
     const [alreadyApplied, setAlreadyApplied] = useState(false);
-    const [successMsg, setSuccessMsg] = useState('');
-    const [errorMsg, setErrorMsg] = useState('');
 
     useEffect(() => {
         if (id) {
@@ -33,11 +33,9 @@ const JobDetail: React.FC = () => {
         try {
             MockApi.applications.apply(job.id, user.id);
             setAlreadyApplied(true);
-            setSuccessMsg('Application submitted successfully!');
-            setErrorMsg('');
+            showToast('Application submitted successfully!', 'success');
         } catch (err: any) {
-            setErrorMsg(err.message);
-            setSuccessMsg('');
+            showToast(err.message || 'Failed to submit application', 'error');
         }
     };
 
@@ -66,16 +64,7 @@ const JobDetail: React.FC = () => {
                 )}
             </div>
 
-            {successMsg && (
-                <div className="px-4 py-2 bg-green-50 border-l-4 border-green-400">
-                    <p className="text-sm text-green-700">{successMsg}</p>
-                </div>
-            )}
-            {errorMsg && (
-                <div className="px-4 py-2 bg-red-50 border-l-4 border-red-400">
-                    <p className="text-sm text-red-700">{errorMsg}</p>
-                </div>
-            )}
+
 
             <div className="border-t border-gray-200 px-4 py-5 sm:px-6">
                 <div className="grid grid-cols-1 gap-x-4 gap-y-8 sm:grid-cols-2">

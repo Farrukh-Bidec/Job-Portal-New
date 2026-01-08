@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { MockApi } from '../services/mockApi';
-import { Lock, Mail, User as UserIcon, AlertCircle } from 'lucide-react';
+import { Lock, Mail, User as UserIcon } from 'lucide-react';
+import { useToast } from '../context/ToastContext';
 
 export const Signup: React.FC = () => {
     const [formData, setFormData] = useState({
@@ -11,8 +12,8 @@ export const Signup: React.FC = () => {
         password: '',
         confirmPassword: ''
     });
-    const [error, setError] = useState('');
     const { login } = useAuth();
+    const { showToast } = useToast();
     const navigate = useNavigate();
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -21,10 +22,9 @@ export const Signup: React.FC = () => {
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        setError('');
 
         if (formData.password !== formData.confirmPassword) {
-            setError('Passwords do not match');
+            showToast('Passwords do not match', 'error');
             return;
         }
 
@@ -35,9 +35,10 @@ export const Signup: React.FC = () => {
                 password: formData.password
             });
             login(newUser);
-            navigate('/dashboard');
+            showToast('Account created successfully!', 'success');
+            navigate('/onboarding/role-selection', { replace: true });
         } catch (err: any) {
-            setError(err.message || 'Failed to create account');
+            showToast(err.message || 'Failed to create account', 'error');
         }
     };
 
@@ -58,18 +59,7 @@ export const Signup: React.FC = () => {
             <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
                 <div className="bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10">
                     <form className="space-y-6" onSubmit={handleSubmit}>
-                        {error && (
-                            <div className="bg-red-50 border-l-4 border-red-400 p-4">
-                                <div className="flex">
-                                    <div className="flex-shrink-0">
-                                        <AlertCircle className="h-5 w-5 text-red-400" />
-                                    </div>
-                                    <div className="ml-3">
-                                        <p className="text-sm text-red-700">{error}</p>
-                                    </div>
-                                </div>
-                            </div>
-                        )}
+
 
                         <div>
                             <label htmlFor="name" className="block text-sm font-medium text-gray-700">
